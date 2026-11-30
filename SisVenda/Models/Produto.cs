@@ -9,6 +9,6 @@ namespace SisVenda.Models
         public string? Descricao { get; set; }
         public int Quantidade { get; set; }
 
-        public string PrecoFormatado => Preco.ToString("C2", System.Globalization.CultureInfo.CurrentCulture);
+        public string PrecoFormatado => Preco.ToString("C2");
     }
 }

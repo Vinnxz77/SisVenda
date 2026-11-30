@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using Microsoft.Maui.Controls;
 using SisVenda.Models;
@@ -9,9 +11,9 @@ namespace SisVenda
     [QueryProperty(nameof(ClientId), "id")]
     public partial class ClienteFormPage : ContentPage
     {
-        int clientId = 0;
-        readonly List<EstadoBrasil> estados = new();
-        bool localidadesCarregadas;
+        int clientId;
+        List<Estado> estados = new();
+        bool estadosCarregados;
 
         public string ClientId
         {
@@ -33,13 +35,20 @@ namespace SisVenda
         protected override async void OnAppearing()
         {
             base.OnAppearing();
-            await CarregarLocalidadesAsync();
+
+            await ClienteRepository.InitializeAsync();
+
+            if (!estadosCarregados)
+            {
+                await CarregarEstadosECidadesAsync();
+            }
+
             if (clientId > 0)
             {
-                var c = ClienteRepository.GetById(clientId);
-                if (c != null)
+                var cliente = await ClienteRepository.GetByIdAsync(clientId);
+                if (cliente != null)
                 {
-                    PopulateForm(c);
+                    PopulateForm(cliente);
                 }
             }
             else
@@ -48,81 +57,109 @@ namespace SisVenda
             }
         }
 
-        private void EstadoPicker_SelectedIndexChanged(object? sender, EventArgs e)
+        async Task CarregarEstadosECidadesAsync()
         {
-            if (estadoPicker.SelectedIndex < 0) return;
-            if (estadoPicker.SelectedItem is EstadoBrasil estado)
-                AtualizarCidades(estado);
-            else
-                cidadePicker.ItemsSource = null;
+            try
+            {
+                await using var stream = await FileSystem.OpenAppPackageFileAsync("estados-cidades.json");
+                var lista = await JsonSerializer.DeserializeAsync<List<Estado>>(stream, new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                });
+
+                estados = lista?
+                    .Where(e => e.Id > 0 && !string.IsNullOrWhiteSpace(e.Nome))
+                    .OrderBy(e => e.Nome)
+                    .ToList() ?? new List<Estado>();
+
+                foreach (var estado in estados)
+                {
+                    if (estado.Cidades is null)
+                    {
+                        continue;
+                    }
+
+                    foreach (var cidade in estado.Cidades)
+                    {
+                        cidade.Estado = estado;
+                    }
+                }
+
+                estadoPicker.ItemsSource = estados;
+                estadosCarregados = true;
+            }
+            catch
+            {
+                estados = new List<Estado>();
+                estadoPicker.ItemsSource = estados;
+            }
         }
 
-        private async void Salvar_Clicked(object? sender, EventArgs e)
+        void EstadoPicker_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (estadoPicker.SelectedItem is not Estado estadoSelecionado)
+            {
+                cidadePicker.ItemsSource = null;
+                cidadePicker.SelectedIndex = -1;
+                return;
+            }
+
+            var cidades = estadoSelecionado.Cidades?
+                .Where(c => c.Id > 0 && !string.IsNullOrWhiteSpace(c.Nome))
+                .OrderBy(c => c.Nome)
+                .ToList() ?? new List<Cidade>();
+
+            cidadePicker.ItemsSource = cidades;
+            cidadePicker.SelectedIndex = -1;
+        }
+
+        async void Salvar_Clicked(object sender, EventArgs e)
         {
             var nome = nomeEntry.Text?.Trim();
             var email = emailEntry.Text?.Trim();
-            var cpf = cpfEntry.Text?.Trim();
-            var cnpj = cnpjEntry.Text?.Trim();
+            var cidadeSelecionada = cidadePicker.SelectedItem as Cidade;
+
             if (string.IsNullOrWhiteSpace(nome))
             {
-                await DisplayAlertAsync("Validação", "Nome é obrigatório.", "OK");
-                return;
-            }
-            if (string.IsNullOrWhiteSpace(cpf) && string.IsNullOrWhiteSpace(cnpj))
-            {
-                await DisplayAlertAsync("Validação", "Informe o CPF ou o CNPJ do cliente.", "OK");
+                await DisplayAlert("Validação", "Nome é obrigatório.", "OK");
                 return;
             }
 
-            if (clientId > 0)
+            if (string.IsNullOrWhiteSpace(email))
             {
-                var c = ClienteRepository.GetById(clientId);
-                if (c != null)
-                {
-                    c.Nome = nome;
-                    c.CNPJ = cnpj;
-                    c.CPF = cpf;
-                    c.RG = rgEntry.Text;
-                    c.Telefone = telefoneEntry.Text;
-                    c.Celular = celularEntry.Text;
-                    c.Email = email;
-                    c.Endereco = enderecoEntry.Text;
-                    c.Numero = numeroEntry.Text;
-                    c.Complemento = complementoEntry.Text;
-                    c.Bairro = bairroEntry.Text;
-                    c.Estado = (estadoPicker.SelectedItem as EstadoBrasil)?.Exibicao;
-                    c.Cidade = cidadePicker.SelectedItem as string;
-                    c.CEP = cepEntry.Text;
-                }
-            }
-            else
-            {
-                var novo = new Cliente
-                {
-                    Id = ClienteRepository.Clientes.Any() ? ClienteRepository.Clientes.Max(x => x.Id) + 1 : 1,
-                    Nome = nome,
-                    CNPJ = cnpjEntry.Text,
-                    CPF = cpfEntry.Text,
-                    RG = rgEntry.Text,
-                    Telefone = telefoneEntry.Text,
-                    Celular = celularEntry.Text,
-                    Email = email,
-                    Endereco = enderecoEntry.Text,
-                    Numero = numeroEntry.Text,
-                    Complemento = complementoEntry.Text,
-                    Bairro = bairroEntry.Text,
-                    Estado = (estadoPicker.SelectedItem as EstadoBrasil)?.Exibicao,
-                    Cidade = cidadePicker.SelectedItem as string,
-                    CEP = cepEntry.Text
-                };
-                ClienteRepository.Add(novo);
+                await DisplayAlert("Validação", "Email é obrigatório.", "OK");
+                return;
             }
 
-            // go back to list
+            var cliente = clientId > 0
+                ? await ClienteRepository.GetByIdAsync(clientId) ?? new Cliente { Id = clientId }
+                : new Cliente();
+
+            cliente.Nome = nome;
+            cliente.CNPJ = cnpjEntry.Text;
+            cliente.CPF = cpfEntry.Text;
+            cliente.RG = rgEntry.Text;
+            cliente.Telefone = telefoneEntry.Text;
+            cliente.Celular = celularEntry.Text;
+            cliente.Email = email;
+            cliente.Endereco = enderecoEntry.Text;
+            cliente.Numero = numeroEntry.Text;
+            cliente.Complemento = complementoEntry.Text;
+            cliente.Bairro = bairroEntry.Text;
+            cliente.Cidade = cidadeSelecionada;
+            cliente.CEP = cepEntry.Text;
+
+            await ClienteRepository.SaveAsync(cliente);
+
+            if (clientId <= 0)
+            {
+                clientId = cliente.Id;
+            }
+
             await Shell.Current.GoToAsync("..");
         }
 
-        private async void Cancelar_Clicked(object? sender, EventArgs e)
+        async void Cancelar_Clicked(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync("..");
         }
@@ -140,22 +177,35 @@ namespace SisVenda
             numeroEntry.Text = c.Numero;
             complementoEntry.Text = c.Complemento;
             bairroEntry.Text = c.Bairro;
-            var estado = estados.FirstOrDefault(item =>
-                string.Equals(item.Exibicao, c.Estado, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(item.Nome, c.Estado, StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(item.Sigla, c.Estado, StringComparison.OrdinalIgnoreCase));
-            if (estado is not null)
-            {
-                estadoPicker.SelectedItem = estado;
-                AtualizarCidades(estado, c.Cidade);
-                cidadePicker.SelectedItem = c.Cidade;
-            }
-            else
+            cepEntry.Text = c.CEP;
+
+            var estado = estados.FirstOrDefault(e =>
+                c.Cidade?.Estado?.Id > 0 && e.Id == c.Cidade.Estado.Id ||
+                (!string.IsNullOrWhiteSpace(c.Cidade?.Estado?.Nome) && string.Equals(e.Nome, c.Cidade.Estado.Nome, StringComparison.OrdinalIgnoreCase)) ||
+                (c.Cidade?.Id > 0 && (e.Cidades?.Any(x => x.Id == c.Cidade.Id) ?? false)) ||
+                (!string.IsNullOrWhiteSpace(c.Cidade?.Nome) && (e.Cidades?.Any(x => string.Equals(x.Nome, c.Cidade.Nome, StringComparison.OrdinalIgnoreCase)) ?? false)));
+
+            if (estado == null)
             {
                 estadoPicker.SelectedIndex = -1;
                 cidadePicker.ItemsSource = null;
+                cidadePicker.SelectedIndex = -1;
+                return;
             }
-            cepEntry.Text = c.CEP;
+
+            estadoPicker.SelectedItem = estado;
+
+            var cidades = estado.Cidades?
+                .OrderBy(x => x.Nome)
+                .ToList() ?? new List<Cidade>();
+
+            cidadePicker.ItemsSource = cidades;
+
+            var cidade = cidades.FirstOrDefault(x =>
+                (c.Cidade?.Id > 0 && x.Id == c.Cidade.Id) ||
+                string.Equals(x.Nome, c.Cidade?.Nome, StringComparison.OrdinalIgnoreCase));
+
+            cidadePicker.SelectedItem = cidade;
         }
 
         void ClearForm()
@@ -171,40 +221,10 @@ namespace SisVenda
             numeroEntry.Text = string.Empty;
             complementoEntry.Text = string.Empty;
             bairroEntry.Text = string.Empty;
+            cepEntry.Text = string.Empty;
             estadoPicker.SelectedIndex = -1;
             cidadePicker.ItemsSource = null;
-            cepEntry.Text = string.Empty;
-        }
-
-        private async Task CarregarLocalidadesAsync()
-        {
-            if (localidadesCarregadas)
-                return;
-
-            try
-            {
-                await using var stream = await FileSystem.OpenAppPackageFileAsync("estados-cidades.json");
-                var localidades = await JsonSerializer.DeserializeAsync<List<EstadoBrasil>>(
-                    stream,
-                    new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-
-                estados.Clear();
-                if (localidades is not null)
-                    estados.AddRange(localidades.OrderBy(item => item.Nome));
-
-                estadoPicker.ItemsSource = estados;
-                localidadesCarregadas = estados.Count > 0;
-            }
-            catch (Exception)
-            {
-                await DisplayAlertAsync("Erro", "Não foi possível carregar os estados e cidades.", "OK");
-            }
-        }
-
-        private void AtualizarCidades(EstadoBrasil estado, string? cidadeSelecionada = null)
-        {
-            cidadePicker.ItemsSource = estado.Cidades;
-            cidadePicker.SelectedItem = cidadeSelecionada;
+            cidadePicker.SelectedIndex = -1;
         }
     }
 }

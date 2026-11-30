@@ -21,6 +21,7 @@
             Title="Pedidos"
             ContentTemplate="{DataTemplate local:PedidoPage}"
             Route="PedidoPage" />
+        <ShellContent Title="Categorias" ContentTemplate="{DataTemplate local:CategoriaPage}" Route="CategoriaPage" />
     </TabBar>
 
 </Shell>

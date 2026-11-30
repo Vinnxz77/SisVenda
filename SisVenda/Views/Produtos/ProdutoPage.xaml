@@ -10,14 +10,12 @@
 
     <ScrollView>
         <VerticalStackLayout Padding="12">
-            <Label Text="Produtos" FontSize="20" FontAttributes="Bold" />
-
             <CollectionView x:Name="produtosCollectionView" ItemsSource="{Binding}" SelectionMode="None">
                 <CollectionView.ItemTemplate>
                     <DataTemplate>
-                        <Border Padding="8" Margin="0,6" Stroke="#DDD">
-                            <Grid ColumnDefinitions="1.2*,2*,1.2*,1*,2.5*,Auto,Auto" ColumnSpacing="8">
-                                <Label Grid.Column="0" Text="{Binding Codigo}" VerticalOptions="Center" />
+                        <Frame Padding="8" Margin="0,6" BorderColor="#DDD" CornerRadius="6">
+                            <Grid ColumnDefinitions="1*,2*,1.2*,1*,2.5*,Auto,Auto" ColumnSpacing="8">
+                                <Label Grid.Column="0" Text="{Binding Codigo}" FontAttributes="Bold" VerticalOptions="Center" />
                                 <Label Grid.Column="1" Text="{Binding Nome}" FontAttributes="Bold" VerticalOptions="Center" />
                                 <Label Grid.Column="2" Text="{Binding PrecoFormatado}" VerticalOptions="Center" />
                                 <Label Grid.Column="3" Text="{Binding Quantidade}" VerticalOptions="Center" />
@@ -26,7 +24,7 @@
                                 <Button Grid.Column="5" Text="Editar" Clicked="Editar_Clicked" CommandParameter="{Binding Id}" Margin="4,0" WidthRequest="80" />
                                 <Button Grid.Column="6" Text="Excluir" BackgroundColor="#FF6666" Clicked="Excluir_Clicked" CommandParameter="{Binding Id}" Margin="4,0" WidthRequest="80" />
                             </Grid>
-                        </Border>
+                        </Frame>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>

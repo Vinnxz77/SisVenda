@@ -19,10 +19,17 @@
 
             <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <VerticalStackLayout Grid.Column="0">
-                    <Picker x:Name="estadoPicker" Title="Estado" ItemDisplayBinding="{Binding Exibicao}" SelectedIndexChanged="EstadoPicker_SelectedIndexChanged" />
+                    <Picker x:Name="estadoPicker"
+                            Title="Estado"
+                            ItemDisplayBinding="{Binding NomeComSigla}"
+                            SelectedIndexChanged="EstadoPicker_SelectedIndexChanged"
+                            HorizontalOptions="FillAndExpand" />
                 </VerticalStackLayout>
                 <VerticalStackLayout Grid.Column="1">
-                    <Picker x:Name="cidadePicker" Title="Cidade" />
+                    <Picker x:Name="cidadePicker"
+                            Title="Cidade"
+                            ItemDisplayBinding="{Binding Nome}"
+                            HorizontalOptions="FillAndExpand" />
                 </VerticalStackLayout>
             </Grid>
 

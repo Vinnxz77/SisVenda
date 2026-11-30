@@ -44,27 +44,27 @@ namespace SisVenda
             }
         }
 
-        private async void Salvar_Clicked(object? sender, EventArgs e)
+        private async void Salvar_Clicked(object sender, EventArgs e)
         {
-            var nome = nomeEntry.Text?.Trim();
             var codigo = codigoEntry.Text?.Trim();
+            var nome = nomeEntry.Text?.Trim();
             var descricao = descricaoEditor.Text?.Trim();
 
-            if (string.IsNullOrWhiteSpace(codigo) || string.IsNullOrWhiteSpace(nome))
+            if (string.IsNullOrWhiteSpace(nome))
             {
-                await DisplayAlertAsync("Validação", "Código e nome são obrigatórios.", "OK");
+                await DisplayAlert("Validação", "Nome é obrigatório.", "OK");
                 return;
             }
 
-            if (!TryParsePreco(precoEntry.Text, out var preco) || preco <= 0)
+            if (!TryParsePreco(precoEntry.Text, out var preco))
             {
-                await DisplayAlertAsync("Validação", "Preço inválido.", "OK");
+                await DisplayAlert("Validação", "Preço inválido.", "OK");
                 return;
             }
 
             if (!int.TryParse(quantidadeEntry.Text, out var quantidade) || quantidade < 0)
             {
-                await DisplayAlertAsync("Validação", "Quantidade inválida.", "OK");
+                await DisplayAlert("Validação", "Quantidade inválida.", "OK");
                 return;
             }
 
@@ -73,8 +73,8 @@ namespace SisVenda
                 var p = ProdutoRepository.GetById(productId);
                 if (p != null)
                 {
-                    p.Nome = nome;
                     p.Codigo = codigo;
+                    p.Nome = nome;
                     p.Preco = preco;
                     p.Descricao = descricao;
                     p.Quantidade = quantidade;
@@ -97,7 +97,7 @@ namespace SisVenda
             await Shell.Current.GoToAsync("..");
         }
 
-        private async void Cancelar_Clicked(object? sender, EventArgs e)
+        private async void Cancelar_Clicked(object sender, EventArgs e)
         {
             await Shell.Current.GoToAsync("..");
         }
@@ -123,7 +123,6 @@ namespace SisVenda
 
         void ClearForm()
         {
-            codigoEntry.Text = string.Empty;
             nomeEntry.Text = string.Empty;
             precoEntry.Text = string.Empty;
             descricaoEditor.Text = string.Empty;

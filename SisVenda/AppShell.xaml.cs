@@ -11,6 +11,7 @@ namespace SisVenda
             Routing.RegisterRoute(nameof(ClienteFormPage), typeof(ClienteFormPage));
             Routing.RegisterRoute(nameof(ProdutoFormPage), typeof(ProdutoFormPage));
             Routing.RegisterRoute(nameof(PedidoFormPage), typeof(PedidoFormPage));
+            Routing.RegisterRoute(nameof(CategoriaFormPage), typeof(CategoriaFormPage));
         }
     }
 }

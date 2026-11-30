@@ -14,12 +14,12 @@ namespace SisVenda.Models
         public string? Numero { get; set; }
         public string? Complemento { get; set; }
         public string? Bairro { get; set; }
-        public string? Estado { get; set; }
-        public string? Cidade { get; set; }
+        public Cidade? Cidade { get; set; }
         public string? CEP { get; set; }
 
         // Helper properties for display in the grid
         public string CpfCnpj => !string.IsNullOrWhiteSpace(CPF) ? CPF! : (CNPJ ?? string.Empty);
         public string TelefoneOuCelular => !string.IsNullOrWhiteSpace(Celular) ? Celular! : (Telefone ?? string.Empty);
+        public string CidadeNome => Cidade?.Nome ?? string.Empty;
     }
 }

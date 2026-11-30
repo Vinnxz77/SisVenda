@@ -1,38 +1,39 @@
+using Microsoft.Maui.Controls;
 using SisVenda.Services;
 
-namespace SisVenda;
-
-public partial class PedidoPage : ContentPage
+namespace SisVenda
 {
-    public PedidoPage()
+    public partial class PedidoPage : ContentPage
     {
-        InitializeComponent();
-        pedidosCollectionView.ItemsSource = PedidoRepository.Pedidos;
-    }
-
-    private async void Novo_Clicked(object? sender, EventArgs e)
-    {
-        await Shell.Current.GoToAsync(nameof(PedidoFormPage));
-    }
-
-    private async void Editar_Clicked(object? sender, EventArgs e)
-    {
-        if (sender is Button button && button.CommandParameter is int id)
+        public PedidoPage()
         {
-            await Shell.Current.GoToAsync($"{nameof(PedidoFormPage)}?id={id}");
+            InitializeComponent();
+            pedidosCollectionView.ItemsSource = PedidoRepository.Pedidos;
         }
-    }
 
-    private async void Excluir_Clicked(object? sender, EventArgs e)
-    {
-        if (sender is not Button button || button.CommandParameter is not int id)
-            return;
+        private async void ToolbarItem_Novo_Clicked(object sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync(nameof(PedidoFormPage));
+        }
 
-        var pedido = PedidoRepository.GetById(id);
-        if (pedido is null)
-            return;
+        private async void Editar_Clicked(object sender, EventArgs e)
+        {
+            if (sender is Button b && b.CommandParameter is int id)
+            {
+                await Shell.Current.GoToAsync($"{nameof(PedidoFormPage)}?id={id}");
+            }
+        }
 
-        if (await DisplayAlertAsync("Confirmar", $"Excluir o pedido de {pedido.ClienteNome}?", "Sim", "Não"))
-            PedidoRepository.Remove(pedido);
+        private async void Excluir_Clicked(object sender, EventArgs e)
+        {
+            if (sender is Button b && b.CommandParameter is int id)
+            {
+                var pedido = PedidoRepository.GetById(id);
+                if (pedido is null) return;
+                var ok = await DisplayAlert("Confirmar", $"Excluir pedido {pedido.Id}?", "Sim", "Não");
+                if (!ok) return;
+                PedidoRepository.Remove(pedido);
+            }
+        }
     }
 }
