@@ -1,0 +1,41 @@
+name: APK Android
+
+on:
+  push:
+    branches: [crud-categorias-apk]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Instalar workload Android
+        run: dotnet workload install maui-android
+
+      - name: Instalar dependências Android
+        run: dotnet build SisVenda/SisVenda.csproj -t:InstallAndroidDependencies -f net10.0-android -p:AndroidSdkDirectory="$ANDROID_HOME" -p:JavaSdkDirectory="$JAVA_HOME" -p:AcceptAndroidSDKLicenses=True
+
+      - name: Gerar APK de teste
+        run: dotnet publish SisVenda/SisVenda.csproj -c Release -f net10.0-android -p:AndroidPackageFormats=apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SisVenda-Android
+          path: SisVenda/bin/Release/net10.0-android/publish/*-Signed.apk
+          if-no-files-found: error
